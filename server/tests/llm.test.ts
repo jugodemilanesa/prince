@@ -18,7 +18,7 @@ test("emite texto por chunk y el usage del último chunk", async () => {
       `data: ${JSON.stringify({ choices: [{ delta: { content: " mundo" } }] })}`,
       `data: ${JSON.stringify({ choices: [], x_groq: { usage: { prompt_tokens: 10, completion_tokens: 2 } } })}`,
       "data: [DONE]",
-    ])) as typeof fetch;
+    ])) as unknown as typeof fetch;
   const llm = new GroqLlm({ apiKey: "k", fetchFn });
   const chunks = [];
   for await (const c of llm.stream([{ role: "user", content: "hola" }], new AbortController().signal)) chunks.push(c);
@@ -30,7 +30,7 @@ test("emite texto por chunk y el usage del último chunk", async () => {
 });
 
 test("una respuesta no-200 lanza error con el detalle", async () => {
-  const fetchFn = (async () => new Response("boom", { status: 500 })) as typeof fetch;
+  const fetchFn = (async () => new Response("boom", { status: 500 })) as unknown as typeof fetch;
   const llm = new GroqLlm({ apiKey: "k", fetchFn });
   const it = llm.stream([{ role: "user", content: "x" }], new AbortController().signal);
   await expect(it.next()).rejects.toThrow("Groq 500");
