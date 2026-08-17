@@ -17,7 +17,7 @@ Prototipo web donde una persona habla por el micrófono y una IA le responde con
 | Decisión | Elección | Motivo |
 |---|---|---|
 | Arquitectura | Pipeline construido a mano (sin framework) | Propiedad y comprensión total del código; el barge-in y las frases puente durante tools son puntos débiles reportados de Pipecat; código estable sin breaking changes de terceros |
-| Lenguaje/stack | Node.js + TypeScript en backend (servidor HTTP + `ws` para WebSocket); frontend con Vite + React + TypeScript | Un solo lenguaje para todo el proyecto; React simplifica los paneles con estado en vivo (transcripción, métricas) |
+| Lenguaje/stack | Backend: Bun + TypeScript (WebSocket nativo de `Bun.serve`); frontend: Vite + Svelte + TypeScript | Un solo lenguaje para todo el proyecto; Bun trae servidor WebSocket integrado sin dependencias; Svelte da paneles reactivos con poco código |
 | STT | Deepgram Nova-3 streaming, `language=es` | Endpointing y eventos de voz integrados (`SpeechStarted`, `UtteranceEnd`); soporta mulaw 8kHz para la futura telefonía; USD 200 de crédito gratis |
 | LLM | Llama vía Groq (API OpenAI-compatible, streaming) | Latencia de primer token más baja del mercado (~100–200 ms), tier gratuito; intercambiable por config |
 | TTS | Deepgram Aura streaming, voz español latam/argentino | Baja latencia (TTFB < 200 ms), mismo vendor que STT |
@@ -102,6 +102,19 @@ La parte más delicada. Al detectar `SpeechStarted` durante el estado `hablando`
 
 - Cada etapa emite eventos con timestamp: transcripción parcial/final, fin de turno, primer token LLM, primera frase al TTS, primer chunk de audio, fin de reproducción, interrupciones, errores.
 - Alimenta el panel de debug del frontend y permite calcular latencias por etapa y voz-a-voz por turno.
+- **Consumo por etapa, por turno y acumulado por llamada** (cada servicio se mide en su unidad de facturación):
+  - STT: segundos de audio procesados.
+  - LLM: tokens de entrada y salida (Groq los reporta en el último chunk del stream con `include_usage`).
+  - TTS: caracteres enviados.
+  - Con estas unidades y una tabla de precios en la configuración se calcula el **costo estimado** por turno y por llamada.
+
+### 8. Registro persistente (logging)
+
+Las métricas y eventos no viven solo en la sesión: el backend los persiste en disco para poder analizarlos después.
+
+- Formato: **JSONL** (un archivo por llamada en `logs/calls/`, ej. `2026-08-17T15-30-00.jsonl`), una línea por evento con timestamp, tipo, payload y consumos. Legible con cualquier herramienta, fácil de importar a una base de datos más adelante si hace falta.
+- Al finalizar cada llamada se escribe además una línea-resumen en `logs/summary.jsonl`: duración, cantidad de turnos, interrupciones, latencias promedio/p95, consumo total por servicio y costo estimado. Esto permite ver la evolución del proyecto entre sesiones (¿bajó la latencia? ¿cuánto llevo gastado?) sin abrir los logs detallados.
+- El panel de debug muestra la llamada en curso desde el bus de eventos en vivo; los archivos son la memoria histórica.
 
 ## Frontend
 
@@ -119,6 +132,7 @@ La parte más delicada. Al detectar `SpeechStarted` durante el estado `hablando`
 
 - Transcripción en vivo de ambos lados (parciales del usuario en gris, finales en firme; respuesta de la IA a medida que se genera).
 - Métricas por turno: latencia STT (fin de habla → transcripción final), primer token del LLM, primer audio del TTS, latencia total voz-a-voz. Log de eventos de interrupción y errores.
+- Consumo en vivo: tokens del LLM (entrada/salida), caracteres de TTS y segundos de STT por turno, con acumulado y costo estimado de la llamada.
 
 ### Panel de configuración
 
