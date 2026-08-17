@@ -37,6 +37,7 @@ Bun.serve<undefined>({
       const msg = JSON.parse(data) as ClientMessage;
       if (msg.type === "start_call") startCall(ws, msg.config);
       if (msg.type === "end_call") endCall(ws);
+      if (msg.type === "playback_done") live?.session.handleAssistantSpoken();
     },
     close(ws) { endCall(ws); },
   },
