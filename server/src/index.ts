@@ -63,7 +63,7 @@ function startCall(ws: { send(d: string | Uint8Array): void }, config = DEFAULT_
   const session = new CallSession(config, {
     llm: new GroqLlm({ apiKey: env.groqKey }),
     tts: {
-      speak: (t) => { tts.speak(t); },
+      speak: (t) => { tts.speak(t); metrics.addTtsChars(t.length); },
       cancel: () => tts.cancel(),
     },
     segmenter: new SentenceSegmenter(),

@@ -24,6 +24,6 @@ export function loadEnv(): { deepgramKey: string; groqKey: string } {
   return { deepgramKey, groqKey };
 }
 
-export const GROQ_MODEL = "llama-3.3-70b-versatile";
+export const GROQ_MODEL = "groq/compound";
 export const STT_SAMPLE_RATE = 16000;
 export const TTS_SAMPLE_RATE = 24000;

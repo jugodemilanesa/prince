@@ -20,7 +20,7 @@
       </select>
     </label>
     <label>Fin de turno (ms de silencio)
-      <input type="number" min="300" max="3000" step="100" bind:value={$callConfig.utteranceEndMs} />
+      <input type="number" min="1000" max="5000" step="100" bind:value={$callConfig.utteranceEndMs} />
     </label>
   </fieldset>
 </section>

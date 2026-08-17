@@ -40,8 +40,9 @@ export class DeepgramStt {
       channels: "1",
       interim_results: "true",
       vad_events: "true",
-      utterance_end_ms: String(opts.utteranceEndMs),
       endpointing: "300",
+      // Deepgram exige un mínimo de 1000 ms para utterance_end_ms (HTTP 400 si es menor)
+      utterance_end_ms: String(Math.max(1000, opts.utteranceEndMs)),
     });
     this.ws = new WebSocket(`wss://api.deepgram.com/v1/listen?${params}`, {
       headers: { Authorization: `Token ${opts.apiKey}` },
