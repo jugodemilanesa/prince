@@ -107,7 +107,12 @@ export class CallSession {
   }
 
   private bargeIn(): void {
-    // Task 9
+    this.deps.logger.log("barge_in");
+    this.abort?.abort();          // 1. cancelar el LLM
+    this.deps.segmenter.reset();  // 2. descartar texto pendiente
+    this.deps.tts.cancel();       // 3. frenar el TTS
+    this.deps.send({ type: "clear_audio" }); // 4. vaciar la cola del navegador
+    this.finishTurn(true);        // 5. historial parcial + métricas + a escuchar
   }
 
   end(): void {
