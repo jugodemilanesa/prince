@@ -8,9 +8,10 @@ export interface CallConfig {
 
 export interface TurnMetrics {
   turnIndex: number;
-  sttFinalMs: number;      // fin de habla → transcripción final
-  llmFirstTokenMs: number; // fin de habla → primer token del LLM
-  ttsFirstAudioMs: number; // fin de habla → primer chunk de audio enviado
+  silenceTailMs: number;       // fin de habla estimado → transcripción final
+  sttFinalMs: number;          // transcripción final → kick del LLM (≈ debounce)
+  llmFirstTokenMs: number;     // transcripción final → primer token del LLM
+  ttsFirstAudioMs: number;     // transcripción final → primer chunk de audio enviado
   interrupted: boolean;
 }
 

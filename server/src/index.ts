@@ -47,7 +47,14 @@ function startCall(ws: { send(d: string | Uint8Array): void }, config = DEFAULT_
   const callId = new Date().toISOString().replace(/[:.]/g, "-");
   const logger = new CallLogger("logs", callId);
   const metrics = new CallMetrics(PRICING);
-  const send = (e: ServerEvent) => ws.send(JSON.stringify(e));
+  const send = (e: ServerEvent) => {
+    if (e.type === "state" && e.state === "thinking") {
+      // el primer audio del TTS de este turno se marca contra la misma base que el resto de las métricas
+      const live = calls.get(ws);
+      if (live) live.firstAudioOfTurn = true;
+    }
+    ws.send(JSON.stringify(e));
+  };
 
   const tts = new DeepgramTts({
     apiKey: env.deepgramKey,
@@ -74,14 +81,18 @@ function startCall(ws: { send(d: string | Uint8Array): void }, config = DEFAULT_
     apiKey: env.deepgramKey,
     utteranceEndMs: config.utteranceEndMs,
     onEvent: (e) => {
-      const live = calls.get(ws);
-      if (e.kind === "utterance_end" && live) live.firstAudioOfTurn = true;
+      // log completo de eventos del STT para diagnosticar barge-in / finals vacíos
+      if (e.kind === "final" || e.kind === "partial") {
+        logger.log("stt_event", { kind: e.kind, text: e.text, ...(e.kind === "final" ? { durationSec: e.durationSec } : {}) });
+      } else {
+        logger.log("stt_event", { kind: e.kind });
+      }
       session.handleSttEvent(e);
     },
     onError: (m) => send({ type: "error", message: m }),
   });
 
-  calls.set(ws, { session, stt, tts, metrics, logger, firstAudioOfTurn: true });
+  calls.set(ws, { session, stt, tts, metrics, logger, firstAudioOfTurn: false });
   logger.log("call_started", { config });
 }
 

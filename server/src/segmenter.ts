@@ -3,6 +3,7 @@ const ABBREVIATIONS = ["Dr.", "Dra.", "Sr.", "Sra.", "Srta.", "p.ej.", "EE.UU.",
 
 export class SentenceSegmenter {
   private buffer = "";
+  private firstOfTurn = true;
 
   feed(text: string): string[] {
     this.buffer += text;
@@ -12,8 +13,9 @@ export class SentenceSegmenter {
       const cut = this.findCut(searchFrom);
       if (cut === -1) break;
       const candidate = this.buffer.slice(0, cut).trim();
-      if (candidate.length >= MIN_SEGMENT_CHARS) {
+      if (candidate.length >= MIN_SEGMENT_CHARS || this.firstOfTurn) {
         out.push(candidate);
+        this.firstOfTurn = false;
         this.buffer = this.buffer.slice(cut);
         searchFrom = 0;
       } else {
@@ -26,11 +28,13 @@ export class SentenceSegmenter {
   flush(): string | null {
     const rest = this.buffer.trim();
     this.buffer = "";
+    if (rest) this.firstOfTurn = false;
     return rest.length > 0 ? rest : null;
   }
 
   reset(): void {
     this.buffer = "";
+    this.firstOfTurn = true;
   }
 
   // Devuelve el índice inmediatamente posterior a un fin de frase válido, o -1.

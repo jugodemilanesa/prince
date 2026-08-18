@@ -7,9 +7,11 @@ function fakeClock(start = 1000) {
   return { now: () => t, advance: (ms: number) => (t += ms) };
 }
 
-test("latencias por turno medidas desde el fin de habla", () => {
+test("latencias por turno medidas desde la transcripción final", () => {
   const clock = fakeClock();
   const m = new CallMetrics(PRICING, clock.now);
+  clock.advance(30); m.markSpeechStarted();
+  clock.advance(470); m.markFinalArrived(0.5); // fin de habla estimado a 30+500=530; final llega a 500
   m.startTurn();
   clock.advance(120); m.markSttFinal();
   clock.advance(180); m.markLlmFirstToken();
@@ -17,11 +19,21 @@ test("latencias por turno medidas desde el fin de habla", () => {
   const turn = m.endTurn();
   expect(turn).toEqual({
     turnIndex: 0,
+    silenceTailMs: 0,
     sttFinalMs: 120,
     llmFirstTokenMs: 300,
     ttsFirstAudioMs: 500,
     interrupted: false,
   });
+});
+
+test("silenceTail estimado desde speech_started y duration del final", () => {
+  const clock = fakeClock();
+  const m = new CallMetrics(PRICING, clock.now);
+  clock.advance(20); m.markSpeechStarted();
+  clock.advance(800); m.markFinalArrived(0.5); // fin de habla a 20+500=520; final a 820 → cola 300
+  m.startTurn();
+  expect(m.endTurn().silenceTailMs).toBe(300);
 });
 
 test("los turnos se numeran y la interrupción se registra", () => {

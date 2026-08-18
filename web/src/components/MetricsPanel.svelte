@@ -5,20 +5,21 @@
 <section>
   <h2>Métricas</h2>
   <table>
-    <thead>
-      <tr><th>Turno</th><th>STT final</th><th>1er token LLM</th><th>1er audio TTS</th><th>Interrumpido</th></tr>
-    </thead>
-    <tbody>
-      {#each $turns as t}
-        <tr>
-          <td>{t.turnIndex + 1}</td>
-          <td>{t.sttFinalMs} ms</td>
-          <td>{t.llmFirstTokenMs} ms</td>
-          <td>{t.ttsFirstAudioMs} ms</td>
-          <td>{t.interrupted ? "sí" : "no"}</td>
-        </tr>
-      {/each}
-    </tbody>
+      <thead>
+        <tr><th>Turno</th><th>Cola silencio</th><th>Debounce</th><th>1er token LLM</th><th>1er audio TTS</th><th>Interrumpido</th></tr>
+      </thead>
+      <tbody>
+        {#each $turns as t}
+          <tr>
+            <td>{t.turnIndex + 1}</td>
+            <td>{t.silenceTailMs} ms</td>
+            <td>{t.sttFinalMs} ms</td>
+            <td>{t.llmFirstTokenMs} ms</td>
+            <td>{t.ttsFirstAudioMs} ms</td>
+            <td>{t.interrupted ? "sí" : "no"}</td>
+          </tr>
+        {/each}
+      </tbody>
   </table>
 
   {#if $usage}

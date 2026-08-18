@@ -21,13 +21,26 @@ test("no corta en abreviaturas ni decimales", () => {
   ]);
 });
 
-test("respeta el mínimo de caracteres por segmento", () => {
+test("la primera frase del turno se emite aunque sea corta", () => {
   const s = new SentenceSegmenter();
-  // "Sí. " sola es muy corta: espera y sale junto con la frase siguiente
-  expect(s.feed("Sí. ")).toEqual([]);
-  expect(s.feed("Podemos hacerlo mañana a la tarde. ")).toEqual([
-    "Sí. Podemos hacerlo mañana a la tarde.",
+  expect(s.feed("Sí. ")).toEqual(["Sí."]);
+});
+
+test("las frases cortas posteriores se unen a la siguiente", () => {
+  const s = new SentenceSegmenter();
+  expect(s.feed("Sí. ")).toEqual(["Sí."]);
+  expect(s.feed("Claro. ")).toEqual([]);
+  expect(s.feed("Hagámoslo mañana a la mañana. ")).toEqual([
+    "Claro. Hagámoslo mañana a la mañana.",
   ]);
+});
+
+test("reset vuelve a habilitar la primera frase corta", () => {
+  const s = new SentenceSegmenter();
+  s.feed("Sí. ");
+  s.feed("No. ");
+  s.reset();
+  expect(s.feed("Bueno. ")).toEqual(["Bueno."]);
 });
 
 test("flush devuelve el resto y null si no hay nada", () => {
