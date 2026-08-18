@@ -199,6 +199,12 @@ export class CallSession {
     this.finishTurn(false);
   }
 
+  // Señal fuerte del cliente (VAD local): el usuario está interrumpiendo. Corta sin
+  // esperar la confirmación por partial de Deepgram (que falla con el eco del TTS).
+  handleUserInterrupt(): void {
+    if (this._state === "speaking") this.bargeIn();
+  }
+
   private finishTurn(interrupted: boolean): void {
     if (this.pendingBargeIn) { clearTimeout(this.pendingBargeIn); this.pendingBargeIn = null; }
     if (this.userTextForTurn) this.history.push({ role: "user", content: this.userTextForTurn });

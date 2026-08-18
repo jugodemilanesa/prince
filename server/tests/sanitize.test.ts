@@ -20,13 +20,13 @@ test("convierte URLs y links markdown en frase hablable", () => {
 });
 
 test("quita emojis", () => {
-  expect(sanitizeForSpeech("👉 Hola 📞 cómo va 🔍")).toBe("Hola cómo va ");
+  expect(sanitizeForSpeech("👉 Hola 📞 cómo va 🔍")).toBe(" Hola cómo va ");
 });
 
 test("colapsa nuevas líneas y espacios", () => {
   expect(sanitizeForSpeech("Una frase.\n\nOtra frase.")).toBe("Una frase. Otra frase.");
 });
 
-test("devuelve vacío si el texto era solo markdown/emojis", () => {
-  expect(sanitizeForSpeech("👉 ** ** 👉")).toBe("");
+test("devuelve solo espacios si el texto era markdown/emojis", () => {
+  expect(sanitizeForSpeech("👉 ** ** 👉").trim()).toBe("");
 });

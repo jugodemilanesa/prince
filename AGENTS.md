@@ -29,6 +29,6 @@ Todo el código, tests y commits están en español rioplatense; mantener el est
 
 - Deepgram rechaza `utterance_end_ms < 1000` (HTTP 400); `stt.ts` lo clampa con `Math.max(1000, ...)`. No bajarlo.
 - No mezclar tasas de muestreo: STT 16 kHz, TTS 24 kHz; usar `pcm.ts` para conversiones.
-- `sanitizeForSpeech` usa `trimStart()` y NO recorta el final: el `SentenceSegmenter` corta en "puntuación + espacio", y recortar el espacio final rompe la segmentación (frases sin cortar → estado colgado en `thinking`).
+- `sanitizeForSpeech` **no recorta los extremos** del chunk: el `SentenceSegmenter` corta en "puntuación + espacio", y recortar el espacio final rompe la segmentación (frases sin cortar → estado colgado en `thinking`); recortar el espacio inicial pegaba las palabras entre chunks. Los extremos se limpian solos al emitir cada frase.
 - El debounce de turno (`TURN_DEBOUNCE_MS`, 400 ms) es un trade-off deliberado entre latencia y preguntas incompletas; no bajarlo sin evaluar finals prematuros. Ver README "Latencia y trade-offs".
 - Documentos de diseño: `docs/superpowers/specs/` y `plans/` (el plan puede quedar desactualizado; el código manda).

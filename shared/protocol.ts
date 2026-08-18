@@ -37,4 +37,5 @@ export type ServerEvent =
 export type ClientMessage =
   | { type: "start_call"; config: CallConfig }
   | { type: "end_call" }
-  | { type: "playback_done" };
+  | { type: "playback_done" }
+  | { type: "interrupt" }; // el cliente detectó (VAD local) que el usuario interrumpe

@@ -1,4 +1,5 @@
-// Junta el audio del mic en frames de 2048 samples (~128 ms a 16 kHz) y los postea al main thread.
+// Junta el audio del mic en frames de 2048 samples (~128 ms a 16 kHz), calcula el RMS
+// (nivel 0..1, para el VAD del barge-in) y postea { pcm, level } al main thread.
 class CaptureProcessor extends AudioWorkletProcessor {
   constructor() {
     super();
@@ -14,7 +15,10 @@ class CaptureProcessor extends AudioWorkletProcessor {
       this.buffer.set(channel.subarray(read, read + n), this.offset);
       this.offset += n; read += n;
       if (this.offset === this.buffer.length) {
-        this.port.postMessage(this.buffer.slice(0));
+        let sum = 0;
+        for (let i = 0; i < this.buffer.length; i++) sum += this.buffer[i] * this.buffer[i];
+        const level = Math.min(1, Math.sqrt(sum / this.buffer.length));
+        this.port.postMessage({ pcm: this.buffer.slice(0), level });
         this.offset = 0;
       }
     }

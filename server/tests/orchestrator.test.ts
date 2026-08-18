@@ -144,6 +144,40 @@ test("tras el barge-in, el historial guarda solo lo alcanzado a decir", async ()
   expect(assistantMsgs).toEqual([{ role: "assistant", content: "Dije esto entero." }]);
 });
 
+test("handleUserInterrupt corta si está speaking", async () => {
+  const spoken: string[] = [];
+  let aborted = false;
+  const deps: OrchestratorDeps = {
+    llm: {
+      async *stream(_messages, signal) {
+        yield { text: "Primera frase completa. " };
+        await new Promise<void>((resolve) => signal.addEventListener("abort", () => { aborted = true; resolve(); }));
+      },
+    },
+    tts: { speak: (t) => spoken.push(t), cancel: () => {} },
+    segmenter: new SentenceSegmenter(),
+    metrics: new CallMetrics(PRICING),
+    logger: new CallLogger(mkdtempSync(join(tmpdir(), "prince-")), "t"),
+    send: () => {},
+    turnDebounceMs: 0,
+  };
+  const session = new CallSession(DEFAULT_CALL_CONFIG, deps);
+  session.handleSttEvent({ kind: "final", text: "hola", durationSec: 1 });
+  await flush();
+  expect(session.state).toBe("speaking");
+
+  session.handleUserInterrupt(); // señal del VAD local del cliente
+  await flush();
+  expect(aborted).toBe(true);
+  expect(session.state).toBe("listening");
+});
+
+test("handleUserInterrupt no hace nada si no está speaking", () => {
+  const { session } = makeSession([]);
+  session.handleUserInterrupt();
+  expect(session.state).toBe("listening");
+});
+
 test("speech_started en estado listening no hace nada raro", () => {
   const { session } = makeSession([]);
   session.handleSttEvent({ kind: "speech_started" });

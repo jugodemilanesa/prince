@@ -38,6 +38,7 @@ Bun.serve<undefined>({
       if (msg.type === "start_call") startCall(ws, msg.config);
       if (msg.type === "end_call") endCall(ws);
       if (msg.type === "playback_done") live?.session.handleAssistantSpoken();
+      if (msg.type === "interrupt") live?.session.handleUserInterrupt();
     },
     close(ws) { endCall(ws); },
   },
